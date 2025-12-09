@@ -1,0 +1,279 @@
+import React, { useState, useEffect } from 'react';
+import { Play, Pause, RotateCcw, Activity, AlertTriangle, CheckCircle, TrendingUp } from 'lucide-react';
+
+const AutoPartsSimulation = () => {
+  const [isRunning, setIsRunning] = useState(false);
+  const [time, setTime] = useState(0);
+  const [metrics, setMetrics] = useState({
+    defectRate: 15.0,
+    downtime: 18,
+    oee: 72,
+    onTimeDelivery: 78,
+    qualityIssues: 0,
+    maintenanceAlerts: 0,
+    schedulingOptimizations: 0
+  });
+  
+  const [agentLogs, setAgentLogs] = useState([]);
+  const [activeAgents, setActiveAgents] = useState({
+    qa: false,
+    pm: false,
+    po: false
+  });
+
+  // Simulation logic
+  useEffect(() => {
+    if (!isRunning) return;
+
+    const interval = setInterval(() => {
+      setTime(t => t + 1);
+      
+      // Simulate agent activities
+      if (Math.random() > 0.7) {
+        const agentType = Math.random();
+        
+        if (agentType < 0.33) {
+          // QA Agent detects issue
+          setActiveAgents(prev => ({ ...prev, qa: true }));
+          setTimeout(() => setActiveAgents(prev => ({ ...prev, qa: false })), 2000);
+          
+          addLog('QA-Agent', 'Defect detected in component batch #3421', 'warning');
+          setMetrics(prev => ({
+            ...prev,
+            defectRate: Math.max(6, prev.defectRate - 0.3),
+            qualityIssues: prev.qualityIssues + 1
+          }));
+        } else if (agentType < 0.66) {
+          // PM Agent predicts maintenance
+          setActiveAgents(prev => ({ ...prev, pm: true }));
+          setTimeout(() => setActiveAgents(prev => ({ ...prev, pm: false })), 2000);
+          
+          addLog('PM-Agent', 'Vibration anomaly detected on CNC-07. Maintenance recommended in 4 days', 'info');
+          setMetrics(prev => ({
+            ...prev,
+            downtime: Math.max(7, prev.downtime - 0.4),
+            maintenanceAlerts: prev.maintenanceAlerts + 1
+          }));
+        } else {
+          // PO Agent optimizes schedule
+          setActiveAgents(prev => ({ ...prev, po: true }));
+          setTimeout(() => setActiveAgents(prev => ({ ...prev, po: false })), 2000);
+          
+          addLog('PO-Agent', 'Production schedule optimized. Custom order #8842 expedited', 'success');
+          setMetrics(prev => ({
+            ...prev,
+            oee: Math.min(88, prev.oee + 0.5),
+            onTimeDelivery: Math.min(95, prev.onTimeDelivery + 0.6),
+            schedulingOptimizations: prev.schedulingOptimizations + 1
+          }));
+        }
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [isRunning]);
+
+  const addLog = (agent, message, type) => {
+    const timestamp = new Date().toLocaleTimeString();
+    setAgentLogs(prev => [{
+      agent,
+      message,
+      type,
+      timestamp,
+      id: Date.now()
+    }, ...prev].slice(0, 10));
+  };
+
+  const handleStart = () => {
+    setIsRunning(true);
+    addLog('SYSTEM', 'Multi-agent system initialized', 'success');
+  };
+
+  const handlePause = () => {
+    setIsRunning(false);
+    addLog('SYSTEM', 'Simulation paused', 'info');
+  };
+
+  const handleReset = () => {
+    setIsRunning(false);
+    setTime(0);
+    setMetrics({
+      defectRate: 15.0,
+      downtime: 18,
+      oee: 72,
+      onTimeDelivery: 78,
+      qualityIssues: 0,
+      maintenanceAlerts: 0,
+      schedulingOptimizations: 0
+    });
+    setAgentLogs([]);
+    setActiveAgents({ qa: false, pm: false, po: false });
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
+            AutoParts Inc. AI Agent System
+          </h1>
+          <p className="text-slate-400">Real-time Multi-Agent Manufacturing Simulation</p>
+        </div>
+
+        {/* Control Panel */}
+        <div className="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-lg p-6 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={handleStart}
+                disabled={isRunning}
+                className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-slate-700 disabled:text-slate-500 rounded-lg transition-all font-semibold"
+              >
+                <Play size={20} />
+                Start
+              </button>
+              <button
+                onClick={handlePause}
+                disabled={!isRunning}
+                className="flex items-center gap-2 px-6 py-3 bg-yellow-600 hover:bg-yellow-700 disabled:bg-slate-700 disabled:text-slate-500 rounded-lg transition-all font-semibold"
+              >
+                <Pause size={20} />
+                Pause
+              </button>
+              <button
+                onClick={handleReset}
+                className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-lg transition-all font-semibold"
+              >
+                <RotateCcw size={20} />
+                Reset
+              </button>
+            </div>
+            <div className="text-2xl font-mono bg-slate-900 px-6 py-3 rounded-lg border border-slate-700">
+              {formatTime(time)}
+            </div>
+          </div>
+        </div>
+
+        {/* Agent Status Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+          <div className={`bg-gradient-to-br from-blue-900/50 to-blue-800/30 backdrop-blur border rounded-lg p-6 transition-all ${activeAgents.qa ? 'border-blue-500 shadow-lg shadow-blue-500/50' : 'border-slate-700'}`}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold">QA Agent</h3>
+              <Activity className={`${activeAgents.qa ? 'text-blue-400 animate-pulse' : 'text-slate-600'}`} size={24} />
+            </div>
+            <p className="text-slate-400 text-sm mb-4">Quality Assurance & Defect Detection</p>
+            <div className="bg-slate-900/50 rounded p-3">
+              <div className="text-sm text-slate-400">Issues Detected</div>
+              <div className="text-3xl font-bold text-blue-400">{metrics.qualityIssues}</div>
+            </div>
+          </div>
+
+          <div className={`bg-gradient-to-br from-purple-900/50 to-purple-800/30 backdrop-blur border rounded-lg p-6 transition-all ${activeAgents.pm ? 'border-purple-500 shadow-lg shadow-purple-500/50' : 'border-slate-700'}`}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold">PM Agent</h3>
+              <AlertTriangle className={`${activeAgents.pm ? 'text-purple-400 animate-pulse' : 'text-slate-600'}`} size={24} />
+            </div>
+            <p className="text-slate-400 text-sm mb-4">Predictive Maintenance</p>
+            <div className="bg-slate-900/50 rounded p-3">
+              <div className="text-sm text-slate-400">Maintenance Alerts</div>
+              <div className="text-3xl font-bold text-purple-400">{metrics.maintenanceAlerts}</div>
+            </div>
+          </div>
+
+          <div className={`bg-gradient-to-br from-green-900/50 to-green-800/30 backdrop-blur border rounded-lg p-6 transition-all ${activeAgents.po ? 'border-green-500 shadow-lg shadow-green-500/50' : 'border-slate-700'}`}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-xl font-semibold">PO Agent</h3>
+              <TrendingUp className={`${activeAgents.po ? 'text-green-400 animate-pulse' : 'text-slate-600'}`} size={24} />
+            </div>
+            <p className="text-slate-400 text-sm mb-4">Production Optimization</p>
+            <div className="bg-slate-900/50 rounded p-3">
+              <div className="text-sm text-slate-400">Optimizations</div>
+              <div className="text-3xl font-bold text-green-400">{metrics.schedulingOptimizations}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Metrics Dashboard */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          <div className="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-lg p-6">
+            <div className="text-sm text-slate-400 mb-2">Defect Rate</div>
+            <div className="text-3xl font-bold mb-1">{metrics.defectRate.toFixed(1)}%</div>
+            <div className="text-xs text-green-400">Target: 6%</div>
+          </div>
+
+          <div className="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-lg p-6">
+            <div className="text-sm text-slate-400 mb-2">Downtime Hours/Month</div>
+            <div className="text-3xl font-bold mb-1">{metrics.downtime.toFixed(1)}</div>
+            <div className="text-xs text-green-400">Target: 7</div>
+          </div>
+
+          <div className="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-lg p-6">
+            <div className="text-sm text-slate-400 mb-2">OEE Score</div>
+            <div className="text-3xl font-bold mb-1">{metrics.oee.toFixed(0)}%</div>
+            <div className="text-xs text-green-400">Target: 88%</div>
+          </div>
+
+          <div className="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-lg p-6">
+            <div className="text-sm text-slate-400 mb-2">On-Time Delivery</div>
+            <div className="text-3xl font-bold mb-1">{metrics.onTimeDelivery.toFixed(0)}%</div>
+            <div className="text-xs text-green-400">Target: 95%</div>
+          </div>
+        </div>
+
+        {/* Activity Log */}
+        <div className="bg-slate-800/50 backdrop-blur border border-slate-700 rounded-lg p-6">
+          <h3 className="text-xl font-semibold mb-4">Agent Activity Log</h3>
+          <div className="space-y-2 max-h-80 overflow-y-auto">
+            {agentLogs.length === 0 ? (
+              <div className="text-slate-500 text-center py-8">No activity yet. Start the simulation to see agent actions.</div>
+            ) : (
+              agentLogs.map(log => (
+                <div
+                  key={log.id}
+                  className={`flex items-start gap-3 p-3 rounded-lg border transition-all ${
+                    log.type === 'warning' ? 'bg-yellow-900/20 border-yellow-700/50' :
+                    log.type === 'success' ? 'bg-green-900/20 border-green-700/50' :
+                    'bg-blue-900/20 border-blue-700/50'
+                  }`}
+                >
+                  {log.type === 'warning' && <AlertTriangle size={18} className="text-yellow-400 mt-0.5 flex-shrink-0" />}
+                  {log.type === 'success' && <CheckCircle size={18} className="text-green-400 mt-0.5 flex-shrink-0" />}
+                  {log.type === 'info' && <Activity size={18} className="text-blue-400 mt-0.5 flex-shrink-0" />}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="font-semibold text-sm">{log.agent}</span>
+                      <span className="text-xs text-slate-500">{log.timestamp}</span>
+                    </div>
+                    <p className="text-sm text-slate-300">{log.message}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Implementation Notes */}
+        <div className="mt-6 bg-slate-800/30 backdrop-blur border border-slate-700 rounded-lg p-6">
+          <h3 className="text-lg font-semibold mb-3">Implementation Notes</h3>
+          <div className="text-sm text-slate-400 space-y-2">
+            <p>• This simulation demonstrates the three-agent system in action</p>
+            <p>• QA-Agent monitors quality and reduces defect rates through early detection</p>
+            <p>• PM-Agent predicts maintenance needs to minimize unplanned downtime</p>
+            <p>• PO-Agent optimizes production schedules for efficiency and delivery</p>
+            <p>• Metrics improve gradually as agents learn and optimize over time</p>
+            <p>• For n8n/make.com implementation, export workflow JSON and configure webhooks</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AutoPartsSimulation;

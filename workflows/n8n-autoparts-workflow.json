@@ -1,0 +1,222 @@
+{
+  "name": "AutoParts AI Agent System",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "production-event",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-1",
+      "name": "Production Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.eventType}}",
+              "operation": "equals",
+              "value2": "quality_check"
+            }
+          ]
+        }
+      },
+      "id": "switch-1",
+      "name": "Route by Event Type",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "// QA Agent - Quality Analysis\nconst component = $input.item.json.component;\nconst measurements = $input.item.json.measurements;\n\n// Simulate defect detection\nconst tolerance = 0.001; // 1 micron\nconst defects = [];\n\nfor (const [key, value] of Object.entries(measurements)) {\n  const spec = component.specifications[key];\n  if (Math.abs(value - spec.target) > spec.tolerance) {\n    defects.push({\n      parameter: key,\n      measured: value,\n      target: spec.target,\n      tolerance: spec.tolerance,\n      deviation: Math.abs(value - spec.target)\n    });\n  }\n}\n\nconst result = {\n  agent: 'QA-Agent',\n  timestamp: new Date().toISOString(),\n  componentId: component.id,\n  batchId: component.batchId,\n  defectsDetected: defects.length > 0,\n  defects: defects,\n  recommendation: defects.length > 0 ? 'REJECT' : 'PASS',\n  rootCause: defects.length > 0 ? 'Machine calibration required' : null,\n  confidence: 0.94\n};\n\nreturn result;"
+      },
+      "id": "function-qa",
+      "name": "QA Agent Logic",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [650, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// PM Agent - Predictive Maintenance\nconst machineId = $input.item.json.machineId;\nconst sensorData = $input.item.json.sensorData;\n\n// Analyze sensor trends\nconst vibrationTrend = sensorData.vibration;\nconst temperatureTrend = sensorData.temperature;\nconst acousticSignature = sensorData.acoustic;\n\n// Predict RUL (Remaining Useful Life)\nconst vibrationScore = vibrationTrend > 2.5 ? 0.7 : 0.9;\nconst tempScore = temperatureTrend > 75 ? 0.6 : 0.95;\nconst acousticScore = acousticSignature > 85 ? 0.5 : 0.9;\n\nconst healthScore = (vibrationScore + tempScore + acousticScore) / 3;\nconst rulDays = Math.floor(healthScore * 30);\n\nconst result = {\n  agent: 'PM-Agent',\n  timestamp: new Date().toISOString(),\n  machineId: machineId,\n  healthScore: healthScore,\n  remainingUsefulLife: rulDays + ' days',\n  maintenanceRequired: rulDays < 7,\n  urgency: rulDays < 3 ? 'HIGH' : rulDays < 7 ? 'MEDIUM' : 'LOW',\n  recommendedActions: [\n    'Replace bearing assembly',\n    'Calibrate temperature sensors',\n    'Lubricate moving parts'\n  ],\n  estimatedDowntime: '4 hours',\n  confidence: 0.89\n};\n\nreturn result;"
+      },
+      "id": "function-pm",
+      "name": "PM Agent Logic",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [650, 400]
+    },
+    {
+      "parameters": {
+        "functionCode": "// PO Agent - Production Optimization\nconst orders = $input.item.json.orders;\nconst machineStatus = $input.item.json.machineStatus;\nconst inventory = $input.item.json.inventory;\n\n// Optimization algorithm (simplified)\nconst schedule = [];\nlet currentTime = 0;\n\nfor (const order of orders) {\n  // Find optimal machine\n  const availableMachines = machineStatus.filter(m => \n    m.status === 'available' && \n    m.capabilities.includes(order.partType)\n  );\n  \n  if (availableMachines.length > 0) {\n    const machine = availableMachines[0];\n    const setupTime = order.isCustom ? 45 : 15; // minutes\n    const productionTime = order.quantity * order.cycleTime;\n    \n    schedule.push({\n      orderId: order.id,\n      machineId: machine.id,\n      startTime: currentTime,\n      setupTime: setupTime,\n      productionTime: productionTime,\n      endTime: currentTime + setupTime + productionTime,\n      deliveryDate: order.deliveryDate\n    });\n    \n    currentTime += setupTime + productionTime;\n  }\n}\n\nconst result = {\n  agent: 'PO-Agent',\n  timestamp: new Date().toISOString(),\n  optimizedSchedule: schedule,\n  totalProductionTime: currentTime,\n  utilizationRate: 0.87,\n  onTimeDeliveryRate: 0.93,\n  bottlenecks: ['CNC-07', 'Assembly-03'],\n  recommendations: [\n    'Batch similar custom orders to reduce setup time',\n    'Prioritize order #8842 for expedited delivery',\n    'Schedule maintenance for CNC-07 during overnight shift'\n  ],\n  estimatedEfficiencyGain: '18%',\n  confidence: 0.91\n};\n\nreturn result;"
+      },
+      "id": "function-po",
+      "name": "PO Agent Logic",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [650, 600]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Agent Coordinator - Multi-agent decision fusion\nconst qaResult = $('QA Agent Logic').item.json;\nconst pmResult = $('PM Agent Logic').item.json;\nconst poResult = $('PO Agent Logic').item.json;\n\n// Coordinate agent decisions\nconst coordinatedDecision = {\n  timestamp: new Date().toISOString(),\n  agentInputs: {\n    qualityAssessment: qaResult,\n    maintenancePrediction: pmResult,\n    productionSchedule: poResult\n  },\n  finalDecisions: [],\n  conflicts: [],\n  priority: 'NORMAL'\n};\n\n// Check for conflicts\nif (qaResult.defectsDetected && poResult.optimizedSchedule.length > 0) {\n  coordinatedDecision.conflicts.push({\n    type: 'QUALITY_VS_SCHEDULE',\n    description: 'Quality issues detected but production schedule is tight',\n    resolution: 'Halt production, fix quality issue, then reschedule'\n  });\n  coordinatedDecision.priority = 'HIGH';\n}\n\nif (pmResult.maintenanceRequired && poResult.bottlenecks.includes(pmResult.machineId)) {\n  coordinatedDecision.conflicts.push({\n    type: 'MAINTENANCE_VS_PRODUCTION',\n    description: 'Critical machine needs maintenance but is production bottleneck',\n    resolution: 'Schedule emergency maintenance during low-demand period'\n  });\n  coordinatedDecision.priority = 'HIGH';\n}\n\n// Generate final action plan\ncoordinatedDecision.finalDecisions = [\n  {\n    action: qaResult.recommendation,\n    agent: 'QA-Agent',\n    priority: 'IMMEDIATE',\n    status: 'APPROVED'\n  },\n  {\n    action: pmResult.maintenanceRequired ? 'SCHEDULE_MAINTENANCE' : 'CONTINUE_MONITORING',\n    agent: 'PM-Agent',\n    priority: pmResult.urgency,\n    status: 'APPROVED'\n  },\n  {\n    action: 'EXECUTE_SCHEDULE',\n    agent: 'PO-Agent',\n    priority: 'NORMAL',\n    status: coordinatedDecision.conflicts.length > 0 ? 'PENDING' : 'APPROVED'\n  }\n];\n\nreturn coordinatedDecision;"
+      },
+      "id": "function-coordinator",
+      "name": "Agent Coordinator",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [850, 400]
+    },
+    {
+      "parameters": {
+        "url": "https://your-database-api.com/store-decision",
+        "method": "POST",
+        "jsonBody": "={{JSON.stringify($json)}}",
+        "options": {}
+      },
+      "id": "http-store",
+      "name": "Store Decision in Database",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [1050, 300]
+    },
+    {
+      "parameters": {
+        "subject": "AI Agent Alert: {{$json.priority}} Priority Action Required",
+        "text": "Agent Coordination Report\n\nTimestamp: {{$json.timestamp}}\nPriority: {{$json.priority}}\n\nQuality Assessment:\n- Defects Detected: {{$json.agentInputs.qualityAssessment.defectsDetected}}\n- Recommendation: {{$json.agentInputs.qualityAssessment.recommendation}}\n\nMaintenance Prediction:\n- Machine Health: {{$json.agentInputs.maintenancePrediction.healthScore}}\n- RUL: {{$json.agentInputs.maintenancePrediction.remainingUsefulLife}}\n- Urgency: {{$json.agentInputs.maintenancePrediction.urgency}}\n\nProduction Schedule:\n- Utilization Rate: {{$json.agentInputs.productionSchedule.utilizationRate}}\n- On-Time Delivery: {{$json.agentInputs.productionSchedule.onTimeDeliveryRate}}\n\nConflicts Detected: {{$json.conflicts.length}}\n\nFinal Decisions:\n{{JSON.stringify($json.finalDecisions, null, 2)}}\n\nPlease review and take appropriate action.",
+        "options": {}
+      },
+      "id": "email-alert",
+      "name": "Send Alert Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1050, 500]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{JSON.stringify($json)}}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Return Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1250, 400]
+    }
+  ],
+  "connections": {
+    "Production Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route by Event Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Event Type": {
+      "main": [
+        [
+          {
+            "node": "QA Agent Logic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PM Agent Logic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PO Agent Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA Agent Logic": {
+      "main": [
+        [
+          {
+            "node": "Agent Coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PM Agent Logic": {
+      "main": [
+        [
+          {
+            "node": "Agent Coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PO Agent Logic": {
+      "main": [
+        [
+          {
+            "node": "Agent Coordinator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Coordinator": {
+      "main": [
+        [
+          {
+            "node": "Store Decision in Database",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Decision in Database": {
+      "main": [
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Alert Email": {
+      "main": [
+        [
+          {
+            "node": "Return Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
